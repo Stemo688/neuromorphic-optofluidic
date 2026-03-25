@@ -1,20 +1,10 @@
 # Self-Organized Optical Pathways in Optofluidic Photonic Crystals
 
-FDTD simulation study of optofluidic reconfiguration in two-dimensional silicon photonic crystal waveguides, exploring structural plasticity via selective fluid infiltration.
+Code for the paper: *Self-Organized Optical Pathways in Optofluidic Photonic Crystals* (Motta, 2026).
 
-## Overview
+This repository contains the full simulation framework for investigating optofluidic reconfiguration in two-dimensional silicon photonic crystal waveguides. Selective infiltration of air holes with high-refractive-index fluid (CS2, n = 1.52) creates functional optical pathways analogous to synaptogenesis. A phenomenological optothermal Hebbian feedback model demonstrates self-organized pathway formation, and amplitude competition between counter-propagating sources produces monotonic pathway steering.
 
-This repository contains the simulation code and analysis scripts for investigating:
-
-- **Band structure** of triangular-lattice photonic crystals (Si, r/a = 0.3) with and without fluid infiltration
-- **Waveguide creation** via line infiltration with CS2 (n = 1.52), including line-length and fluid-index sweeps
-- **Decoupling** of bandgap narrowing vs. defect-mode weakening using MPB eigenmode analysis
-- **Signal rerouting** and configurable input-output mappings via infiltration topology
-- **3D membrane validation** (h/a = 0.55)
-- **Hebbian feedback** -- self-organized pathway formation via optothermal feedback
-- **Plasticity experiments** -- pulsed STDP (null result), phase-controlled CW, and amplitude competition
-
-## Requirements
+## Software Requirements
 
 - Python 3.8+
 - [MEEP](https://meep.readthedocs.io/) (MIT Electromagnetic Equation Propagation)
@@ -23,82 +13,120 @@ This repository contains the simulation code and analysis scripts for investigat
 
 Install via conda:
 ```bash
-conda create -n meep-photonic -c conda-forge pymeep pymeep-extras
+conda create -n meep-photonic -c conda-forge pymeep pymeep-extras numpy matplotlib
 conda activate meep-photonic
 ```
 
 ## Repository Structure
 
-```
-config/
-  params.py              # Central parameter file (all lengths in units of a)
+| File / Directory | Description |
+|------------------|-------------|
+| `config/params.py` | Central parameter file: lattice geometry, material constants, source/monitor settings |
+| `simulations/01_bandgap/` | MPB band structure calculations (air and infiltrated) |
+| `simulations/02_baseline_waveguide/` | W1 waveguide reference transmission |
+| `simulations/04_pathway_creation/` | Line-length sweep (1 to 17 holes) |
+| `simulations/06_dynamic_rerouting/` | L-bend, Y-split, straight routing demonstrations |
+| `simulations/07_convergence/` | Resolution convergence study (8 to 48 px/a) |
+| `simulations/08_3d_validation/` | 3D membrane simulations (h/a = 0.55) |
+| `simulations/09_mode_profiles/` | Transverse field profiles |
+| `simulations/10_propagation_loss/` | Distributed flux monitors along waveguides |
+| `simulations/11_reflection/` | Energy balance verification (R + T + Loss = 1) |
+| `simulations/12_disorder/` | Dielectric and topological disorder robustness |
+| `simulations/13_partial_infiltration/` | Partial fill fraction sweep |
+| `simulations/14_logic_demo/` | 5-topology configurable I/O mapping |
+| `simulations/15_hebbian/hebbian_feedback.py` | Optothermal Hebbian self-organization (3 scenarios) |
+| `simulations/15_hebbian/eta_seed_sensitivity.py` | Seeding parameter robustness test |
+| `simulations/15_hebbian/pathway_transmission.py` | Broadband transmission through self-organized pathways |
+| `simulations/15_hebbian/stdp_plasticity.py` | Pulsed STDP experiment (null result) |
+| `simulations/15_hebbian/phase_controlled_plasticity.py` | Phase-controlled CW standing wave test |
+| `simulations/15_hebbian/amplitude_competition.py` | Amplitude ratio sweep (rate-coded competition) |
+| `analysis/` | Post-processing scripts: decoupling analysis, disorder stats, figure generation |
+| `utils/` | Shared helpers: crystal geometry, flux monitors, source configuration |
+| `results/data/` | Saved simulation outputs (.npz) for reproducibility |
 
-simulations/
-  01_bandgap/            # MPB band structure calculations
-  02_baseline_waveguide/ # W1 waveguide reference
-  03_infiltration_single/# Single-hole infiltration
-  04_pathway_creation/   # Line-length sweep (1-17 holes)
-  05_pathway_destruction/# Fluid index sweep (n = 1.0-3.0)
-  06_dynamic_rerouting/  # L-bend, Y-split, straight routing
-  07_convergence/        # Resolution convergence study
-  08_3d_validation/      # 3D membrane simulations
-  09_mode_profiles/      # Transverse field profiles
-  10_propagation_loss/   # Distributed flux monitors
-  11_reflection/         # Energy balance verification
-  12_disorder/           # Dielectric and topological disorder
-  13_partial_infiltration/ # Partial fill fraction sweep
-  14_logic_demo/         # 5-topology I/O mapping
-  15_hebbian/            # Hebbian feedback, STDP, phase, amplitude
+## Quick Start
 
-analysis/
-  *.py                   # Post-processing and figure generation scripts
+### 1. Run a single simulation
 
-utils/
-  geometry.py            # Crystal geometry helpers
-  monitors.py            # Flux monitor setup
-  sources.py             # Source configuration
-
-results/
-  data/                  # Saved simulation data (.npz files)
-```
-
-## Running Simulations
-
-Each simulation directory contains a standalone Python script. Run from the simulation directory:
+Each simulation directory contains a standalone script. Run from the project root:
 
 ```bash
 cd simulations/04_pathway_creation
-python pathway_creation.py
+python create_waveguide.py
 ```
 
-For the Hebbian feedback loop and plasticity experiments:
+### 2. Hebbian self-organization
+
+The core result of the paper. Runs 40 iterations of optothermal feedback for 3 source configurations:
+
 ```bash
 cd simulations/15_hebbian
-python hebbian_feedback.py          # Main Hebbian self-organization
-python eta_seed_sensitivity.py      # eta_seed robustness test
-python pathway_transmission.py      # Broadband transmission measurement
-python stdp_plasticity.py           # Pulsed STDP experiment
-python phase_controlled_plasticity.py  # Phase-controlled CW
-python amplitude_competition.py     # Amplitude ratio sweep
+python hebbian_feedback.py
+```
+
+### 3. Plasticity experiments
+
+Starting from the converged Hebbian pathway:
+
+```bash
+python amplitude_competition.py     # Rate-coded pathway steering (strongest result)
+python phase_controlled_plasticity.py  # Phase-controlled CW test
+python stdp_plasticity.py           # Pulsed STDP (predictable null result)
+```
+
+### 4. Broadband transmission validation
+
+Verify that self-organized pathways actually guide light:
+
+```bash
+python pathway_transmission.py
+```
+
+### 5. Analysis
+
+Generate figures and statistical analysis from saved data:
+
+```bash
+cd ../../analysis
+python generate_paper_figures.py
 ```
 
 ## Key Parameters
 
+All parameters are centralized in `config/params.py`:
+
 | Parameter | Value | Description |
 |-----------|-------|-------------|
 | r/a | 0.3 | Hole radius / lattice constant |
-| epsilon_Si | 11.56 | Silicon dielectric constant |
-| epsilon_CS2 | 2.31 | CS2 fluid dielectric constant |
-| f_cen | 0.25 c/a | Center frequency |
-| Resolution (production) | 40 px/a | 2D production runs |
-| Resolution (fast) | 20 px/a | Hebbian feedback, sweeps |
+| epsilon_Si | 11.56 | Silicon dielectric constant (n = 3.4) |
+| epsilon_CS2 | 2.31 | CS2 fluid dielectric constant (n = 1.52) |
+| f_cen | 0.25 c/a | Center frequency (~1550 nm for a = 400 nm) |
+| TE bandgap | 0.187 to 0.279 c/a | 39.2% gap-midgap ratio |
+| Resolution (production) | 40 px/a | 2D main results |
+| Resolution (fast) | 20 px/a | Hebbian feedback, parameter sweeps |
+
+## Key Results
+
+| Result | Value |
+|--------|-------|
+| Defect weakening vs. bandgap narrowing | 2.4x faster transmission decay |
+| L-bend routing selectivity | S_corr = 0.98 |
+| Self-organized pathway vs. hand-designed | 63% of transmission |
+| Amplitude competition range | delta_COM = +0.03 to +4.92 a |
+| Pulsed STDP timing sensitivity | None (< 0.01%) |
 
 ## Citation
 
 If you use this code, please cite:
 
-> S. Motta, "Self-Organized Optical Pathways in Optofluidic Photonic Crystals" (2026).
+```bibtex
+@article{motta2026optofluidic,
+  title={Self-Organized Optical Pathways in Optofluidic Photonic Crystals},
+  author={Motta, Steven},
+  year={2026}
+}
+```
 
 ## License
 
-MIT License
+MIT License. See [LICENSE](LICENSE) for details.
